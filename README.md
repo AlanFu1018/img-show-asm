@@ -14,22 +14,32 @@ imgshow <圖片路徑> [-w 寬度]
 | 1 | 參數錯誤（印出 usage） |
 | 2 | 圖片打不開 |
 
-> ⚠️ **尚未實際組譯。** 建立骨架的電腦沒有 `ml.exe` 和 Irvine32，所以只有逐行檢查語法，還沒真的組譯、連結、執行過。第一次組譯時請注意下面「常見錯誤」。
+> ⚠️ **尚未實際組譯。** 建立骨架時電腦還沒裝 VS 的 C++ 工具（沒有 `ml.exe`），所以只有逐行檢查語法、專案檔也還沒實際建置過。第一次建置請注意下面「常見錯誤」。
 
 ---
 
-## 檔案與負責人
+## 資料夾結構
 
-| 檔案 | 負責人 | 內容 |
-|---|---|---|
-| `imgshow.asm` | 隊友 | 主程式 `main`，用 INCLUDE 串接所有 .inc（**只有這個 .asm 會被組譯**） |
-| `data.inc` | 冠綸 | 常數、結構、PROTO、共用變數、**介面約定** |
-| `args.inc` | 冠綸 | 讀參數、視窗寬度 |
-| `image.inc` | 冠綸 | GDI+ 載入、算格子、取樣 |
-| `output.inc` | 隊友 | 亮度、數字轉字串、全彩輸出、終端機設定 |
-| `test_output.asm` | 隊友 | 只測輸出：用假資料填格子（不需要圖片） |
-| `test_image.asm` | 冠綸 | 只測載入與取樣：印出數字（不需要輸出模組） |
-| `tests/` | 隊友 | 放測試圖片與截圖 |
+```
+img-show-asm/
+├── src/                     要組譯的 .asm（每次只組譯其中一個）
+│   ├── imgshow.asm          隊友   主程式 main、INCLUDE 串接
+│   ├── test_output.asm      隊友   只測輸出：用假資料填格子（不需要圖片）
+│   └── test_image.asm       冠綸   只測載入與取樣：印出數字（不需要輸出模組）
+├── inc/                     被 INCLUDE 的程式片段（不會單獨組譯）
+│   ├── data.inc             冠綸   常數、結構、PROTO、共用變數、介面約定
+│   ├── args.inc             冠綸   讀參數、視窗寬度
+│   ├── image.inc            冠綸   GDI+ 載入、算格子、取樣
+│   └── output.inc           隊友   亮度、數字轉字串、全彩輸出、終端機設定
+├── libs/                    共用函式庫，來源見 libs/index.md
+│   ├── index.md
+│   └── irvine/              Irvine32.inc、Irvine32.lib、SmallWin.inc……
+├── tests/                   測試圖片與截圖
+├── visual-studio/
+│   └── Image-show-asm/      VS 2022 專案（.sln、.vcxproj）
+│       └── build/           建置輸出（.exe、.obj，不進 git）
+└── doc/HANDOVER.md          骨架的規格書
+```
 
 ### 要自己填的函式（TODO）
 
@@ -37,13 +47,13 @@ imgshow <圖片路徑> [-w 寬度]
 
 | 檔案 | 函式 | 負責 | 現在的 STUB 行為 |
 |---|---|---|---|
-| args.inc | `ParseArgs` | 冠綸 | 只拿 `argv[1]` 當路徑，不處理 `-w` |
-| args.inc | `WtoI` | 冠綸 | 回傳 0 |
-| image.inc | `CalcGrid` | 冠綸 | 固定 `gw = 40`、`gh = 20` |
-| image.inc | `SampleGrid` | 冠綸 | 每格只取一個點，不平均 |
-| output.inc | `Luma` | 隊友 | 回傳 128 |
-| output.inc | `AppendByte` | 隊友 | 一律寫出 `"128"` |
-| output.inc | `RenderTrueAscii` | 隊友 | 不上色，每格印 `#`，每列換行 |
+| inc/args.inc | `ParseArgs` | 冠綸 | 只拿 `argv[1]` 當路徑，不處理 `-w` |
+| inc/args.inc | `WtoI` | 冠綸 | 回傳 0 |
+| inc/image.inc | `CalcGrid` | 冠綸 | 固定 `gw = 40`、`gh = 20` |
+| inc/image.inc | `SampleGrid` | 冠綸 | 每格只取一個點，不平均 |
+| inc/output.inc | `Luma` | 隊友 | 回傳 128 |
+| inc/output.inc | `AppendByte` | 隊友 | 一律寫出 `"128"` |
+| inc/output.inc | `RenderTrueAscii` | 隊友 | 不上色，每格印 `#`，每列換行 |
 
 其他函式（`GetConsoleWidth`、`LoadImage`、`UnloadImage`、`AppendStr`、`SetupConsole`、`RestoreConsole`、`main`）已經寫好。
 
@@ -62,46 +72,52 @@ imgshow <圖片路徑> [-w 寬度]
 
 ---
 
-## 怎麼組譯（Visual Studio）
+## 用到的函式庫
 
-1. 用課本的 Irvine32 範本專案（已經設好 MASM、Irvine 路徑、平台 **x86**）。
-2. 把所有 `.asm`、`.inc` 檔加進專案（`.inc` 加成「標頭檔」或「其他檔案」都可以，它們不會被單獨組譯）。
-3. `gdiplus.lib`、`shell32.lib` 已經在原始碼裡用 `INCLUDELIB` 寫好，**不用改專案設定**。
-4. 專案裡有三個 `.asm`，但每次只能組譯其中一個（三個都有 `main`）。見下一節。
-5. 檔案請存成 **UTF-8（無 BOM）**。註解有中文，用其他編碼存可能讓 ml.exe 出錯。
-
-### 切換「要組譯的檔案」
-
-一次只讓一個 `.asm` 參與建置，另外兩個設成「從建置排除」：
-
-1. 在「方案總管」對 `test_output.asm` 按右鍵 →「屬性」
-2. 「組態」選「所有組態」，「一般」→「從建置排除」設成 **是**
-3. `test_image.asm` 也一樣
-4. 要跑測試時反過來：把 `imgshow.asm` 和另一個測試檔排除，只留要測的那個
-
-| 想跑 | 參與建置 | 從建置排除 |
+| 函式庫 | 用來做什麼 | 在哪裡 |
 |---|---|---|
-| 正式程式 | `imgshow.asm` | `test_output.asm`、`test_image.asm` |
-| 只測輸出（隊友） | `test_output.asm` | `imgshow.asm`、`test_image.asm` |
-| 只測載入取樣（冠綸） | `test_image.asm` | `imgshow.asm`、`test_output.asm` |
+| **Irvine32.lib** | 課本函式庫：印字串、設定文字顏色 | `libs/irvine/`（repo 裡） |
+| **kernel32.lib** | 讀命令列、主控台設定、結束程式 | Windows SDK |
+| **user32.lib** | Irvine32 需要 | Windows SDK |
+| **shell32.lib** | `CommandLineToArgvW`：把命令列切成 UTF-16 參數 | Windows SDK |
+| **gdiplus.lib** | GDI+：載入 JPG / PNG / BMP 並取得像素 | Windows SDK |
 
-### 設定偵錯的命令引數
+每個檔案從哪裡來、用到哪些函式，見 **[libs/index.md](libs/index.md)**。
 
-專案右鍵 →「屬性」→「偵錯」→「命令引數」，例如：
+---
 
-```
-tests\cat.png -w 80
-```
+## 環境設定（只要做一次）
 
-路徑是相對於「工作目錄」（預設是專案資料夾）。路徑有空格要加雙引號。
+1. 開「Visual Studio Installer」→ VS 2022 按「修改」→ 勾 **使用 C++ 的桌面開發** → 安裝。（裡面有 MASM 和 Windows SDK）
+2. 沒了。Irvine32 已經在 `libs/irvine/`，專案也已經設定好 MASM、include 路徑、函式庫路徑，**不用設定 `C:\Irvine`**。
+
+## 怎麼組譯、執行
+
+1. 用 VS 2022 打開 `visual-studio/Image-show-asm/Image-show-asm.sln`
+2. 上方工具列的**組態下拉選單**選要跑哪一個（平台固定是 x86）：
+
+   | 組態 | 組譯 | 產生 |
+   |---|---|---|
+   | `Debug` | `src/imgshow.asm` | `imgshow.exe`（正式程式） |
+   | `TestOutput` | `src/test_output.asm` | `test_output.exe`（隊友的測試） |
+   | `TestImage` | `src/test_image.asm` | `test_image.exe`（冠綸的測試） |
+
+   切換組態就會自動換組譯的檔案，**不用再手動「從建置排除」**，`.vcxproj` 也不會因為切換而變動。
+
+3. 設定命令引數：專案右鍵 →「屬性」→「偵錯」→「命令引數」，例如 `tests\cat.png -w 80`。
+   - 工作目錄已經設成 **repo 根目錄**，所以路徑從 `tests\` 開始寫就好。
+   - 這個設定存在 `.vcxproj.user`（不進 git），每個人自己設。
+4. `Ctrl+F5` 執行（不偵錯），`F5` 偵錯。
+
+產生的 `.exe` 在 `visual-studio/Image-show-asm/build/<組態>/`。
 
 ### 用命令列組譯（選用）
 
-在「x86 Native Tools Command Prompt for VS」裡（`C:\Irvine` 換成你的 Irvine 資料夾）：
+在「x86 Native Tools Command Prompt for VS 2022」裡，從 repo 根目錄：
 
 ```
-ml /c /coff /Zi /I C:\Irvine imgshow.asm
-link /SUBSYSTEM:CONSOLE /DEBUG /LIBPATH:C:\Irvine imgshow.obj
+ml /c /coff /Zi /I inc /I libs\irvine src\imgshow.asm
+link /SUBSYSTEM:CONSOLE /DEBUG /SAFESEH:NO /LIBPATH:libs\irvine imgshow.obj Irvine32.lib kernel32.lib user32.lib
 imgshow tests\cat.png -w 80
 echo %ERRORLEVEL%
 ```
@@ -125,7 +141,9 @@ echo %ERRORLEVEL%
 
 ## 常見錯誤
 
-- **`symbol redefinition`（某個 API）**：Irvine32.inc 已經宣告過那個 PROTO。刪掉 `data.inc` 裡那一行，並在註解寫原因。（`GetConsoleMode`、`SetConsoleMode` 已經因為這個原因先註解掉了。）
-- **`undefined symbol : GetConsoleMode`**：反過來，你的 Irvine 版本沒宣告。把 `data.inc` 裡那兩行的分號拿掉。
+- **`cannot open file : data.inc`／`Irvine32.inc`**：include 路徑沒設好。專案屬性 → Microsoft Macro Assembler → General → Include Paths 應該有 `inc` 和 `libs\irvine`。
+- **`symbol redefinition`（某個 API）**：Irvine32.inc 已經宣告過那個 PROTO。刪掉 `inc/data.inc` 裡那一行，並在註解寫原因。（`GetConsoleMode`、`SetConsoleMode` 已經確認 SmallWin.inc 有宣告，先註解掉了。）
+- **`LNK2026: module unsafe for SAFESEH image`**：專案設定裡的「映像有安全例外狀況處理常式」被改回「是」了，要設成「否」（`/SAFESEH:NO`）。
 - **`unresolved external symbol _Gdip...`**：平台不是 x86，或 `INCLUDELIB gdiplus.lib` 被刪掉了。
 - **印出亂碼**：程式印的字串只能用英文 ASCII，繁中 Windows 終端機是 Big5。
+- **檔案編碼**：請存成 **UTF-8（無 BOM）**。註解有中文，用其他編碼存可能讓 ml.exe 出錯。
