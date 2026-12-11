@@ -81,28 +81,43 @@ UnloadImage ENDP
 ; 會改：EAX、ECX、EDX
 ;------------------------------------------------------------
 CalcGrid PROC
-    ; TODO（冠綸）：
-    ;   1. mov eax, reqWidth；如果不是 0 就直接用（jnz haveW）
-    ;      是 0 → call GetConsoleWidth（EAX = 視窗寬 - 1）
-    ;   2. haveW：限制寬度 (clamp)
-    ;      cmp eax, MAXW / jbe @F / mov eax, MAXW      （不超過 200）
-    ;      cmp eax, imgW / jbe @F / mov eax, imgW      （不超過原圖寬）
-    ;      （建議再加：cmp eax, 1 / jae @F / mov eax, 1，保證至少 1 欄）
-    ;      mov gw, eax
-    ;   3. 依比例算高度：gh = gw × imgH ÷ imgW ÷ 2
-    ;      mul imgH       → EDX:EAX = gw × imgH（mul 會把 EDX 蓋掉）
-    ;      div imgW       → EAX = 商（EDX:EAX 整個 64 位元當被除數）
-    ;      shr eax, 1     → ÷ 2，因為字元高大約是寬的 2 倍
-    ;   4. 限制高度：小於 2 就設成 2；大於 MAXH 就設成 MAXH
-    ;      mov gh, eax
-    ;   提示：@@: 是匿名標籤，jbe @F 跳到「下一個」@@:
-    ;   驗收（用 test_image.asm）：
-    ;     800×600 的圖加 -w 80  → gw=80, gh=30   （80×600÷800÷2）
-    ;     100×100 的圖加 -w 200 → gw=100, gh=50  （被原圖寬限制）
-    ; ---- STUB 開始（填好後刪掉）----
-    mov  gw, 40                             ; 暫時固定 40×20，不管圖片比例
-    mov  gh, 20
-    ; ---- STUB 結束 ----
+    mov eax, reqWidth
+    test eax, eax
+    jnz haveW
+    call GetConsoleWidth
+
+    haveW:
+        ;ensure width is valid
+        cmp eax, MAXW
+        jbe valid1 
+        mov eax, MAXW
+        valid1:
+        cmp eax, imgW
+        jbe valid2
+        mov eax, imgW
+        valid2:
+        mov gw, eax
+
+    calcH: ;gh = gw * (imgH/imgW) / 2
+        mul imgH
+        div imgW
+        shr eax, 1 ;unsigned
+        
+        ;ensure height is valid
+        cmp eax, MAXH
+        jbe valid3
+        mov eax, MAXH
+        valid3:
+        cmp eax, imgH
+        jbe valid4
+        mov eax, imgH
+        valid4:
+        cmp eax, 2
+        jae valid5
+        mov eax, 2 ;avoid devide by 0 
+        valid5:
+        mov gh, eax
+
     ret
 CalcGrid ENDP
 
