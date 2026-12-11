@@ -135,72 +135,118 @@ CalcGrid ENDP
 SampleGrid PROC USES ebx esi edi
     LOCAL cellX:DWORD, cellY:DWORD, x0:DWORD, x1:DWORD, y0:DWORD, y1:DWORD
     LOCAL sumR:DWORD, sumG:DWORD, sumB:DWORD, cnt:DWORD, idx:DWORD
-    ; TODO（冠綸）：把下面 STUB 的「取一個點」改成「整個區塊平均」
-    ;   外層迴圈 rowLoop：cellY = 0 .. gh-1
-    ;     1. 算 y0：mov eax, cellY / mul imgH / div gh / mov y0, eax
-    ;     2. 算 y1：同上，但用 cellY+1（先 inc eax 再 mul）
-    ;        如果 y1 <= y0（圖比格子還小時會發生），就設 y1 = y0 + 1，
-    ;        保證區塊至少有 1 列，不然後面 div cnt 會除以 0
-    ;        cmp eax, y0 / ja @F / mov eax, y0 / inc eax / @@: mov y1, eax
-    ;   內層迴圈 colLoop：cellX = 0 .. gw-1
-    ;     3. 用一樣的方法算 x0、x1（imgW、gw），x1 也至少 x0 + 1
-    ;     4. sumR、sumG、sumB、cnt 清成 0（xor eax, eax 再 mov 四次）
-    ;     5. 兩層迴圈把區塊加總：
-    ;          EBX = y，從 y0 跑到 y1-1（sumY）
-    ;            ESI = scan0 + y × stride   （imul esi, stride / add esi, scan0）
-    ;            ECX = x，從 x0 跑到 x1-1（sumX）
-    ;              lea edi, [esi+ecx*4]     → 這個像素的位址
-    ;              movzx eax, BYTE PTR [edi]   → B，add sumB, eax
-    ;              movzx eax, BYTE PTR [edi+1] → G，add sumG, eax
-    ;              movzx eax, BYTE PTR [edi+2] → R，add sumR, eax
-    ;              inc cnt
-    ;     6. 算平均 (average)：先 mov edi, idx（EDI 改當格子索引），
-    ;        然後三個顏色都一樣：
-    ;          mov eax, sumR / xor edx, edx / div cnt / mov gridR[edi], al
-    ;          一定要先 xor edx, edx，因為 div 會把 EDX:EAX 當被除數
-    ;     7. inc idx / inc cellX / jmp colLoop
-    ;   8. nextRow：inc cellY / jmp rowLoop
-    ;   驗收（用 test_image.asm）：
-    ;     純色圖（例如全紅 255,0,0）→ 每格都是 255 0 0
-    ;     左黑右白、寬 2 的圖用 -w 1 → 那一格是 127 或 128 左右（平均）
-    ; ---- STUB 開始（填好後刪掉）----
-    ; 暫時每格只取區塊左上角 (x0, y0) 那一個點，不平均
-    mov  idx, 0
+
     mov  cellY, 0
-stubRow:
-    mov  eax, cellY
-    cmp  eax, gh
-    jae  stubDone
-    mul  imgH                               ; y0 = cellY × imgH ÷ gh
-    div  gh
-    mov  y0, eax
-    mov  cellX, 0
-stubCol:
-    mov  eax, cellX
-    cmp  eax, gw
-    jae  stubNextRow
-    mul  imgW                               ; x0 = cellX × imgW ÷ gw
-    div  gw
-    mov  x0, eax
-    mov  esi, y0                            ; ESI = scan0 + y0 × stride
-    imul esi, stride
-    add  esi, scan0
-    mov  ecx, x0
-    lea  esi, [esi+ecx*4]                   ; ESI = 像素 (x0, y0) 的位址
-    mov  edi, idx
-    mov  al, [esi]                          ; B
-    mov  gridB[edi], al
-    mov  al, [esi+1]                        ; G
-    mov  gridG[edi], al
-    mov  al, [esi+2]                        ; R
-    mov  gridR[edi], al
-    inc  idx
-    inc  cellX
-    jmp  stubCol
-stubNextRow:
-    inc  cellY
-    jmp  stubRow
-stubDone:
-    ; ---- STUB 結束 ----
+    mov idx, 0
+    rowLoop:
+        mov eax, cellY
+        cmp eax, gh
+        jae wholeDone ;while(cellY < gh)
+        mul imgH
+        div gh
+        mov y0, eax
+
+        mov eax, cellY
+        add eax, 1
+        mul imgH
+        div gh
+        mov y1, eax ;calculate a grid's y start y end of the img
+                    ; y0 = cellY / gh * imgH
+        cmp y0, eax 
+        jb good1
+        mov eax, y0
+        inc eax
+        mov y1, eax ;make sure y1 -y0 at least 1
+        good1: 
+
+        mov cellX, 0
+        columnLoop:
+            mov eax, cellX
+            cmp eax, gw
+            jae rowDone ;while(cellX < gw)
+            mul imgW
+            div gw
+            mov x0, eax
+
+            mov eax, cellX
+            add eax, 1
+            mul imgW
+            div gw
+            mov x1, eax
+
+            cmp x0, eax
+            jb good2
+            mov eax, x0
+            inc eax
+            mov x1, eax
+            good2:
+
+            ;reset local var sumr sumg sumb
+            xor eax, eax
+            mov sumR, eax
+            mov sumG, eax
+            mov sumB, eax
+
+            mov eax, y1
+            sub eax, y0
+            mov ebx, x1
+            sub ebx, x0
+            mul ebx
+            mov cnt, eax ;cnt = all pixels total in the block
+
+            mov ebx, y0
+            innerRow:
+                cmp ebx, y1
+                je blockDone ;while(yi(ebx) < y1)
+
+                mov esi, ebx
+                imul esi, stride
+                add esi, scan0 ;pixel_i(esi) = i(ebx) * row_size(stride) + pixel_0(scan0)
+
+                mov ecx, x0
+                innerColumn:
+                    cmp ecx, x1
+                    je irowDone ;while(xi(ecx) < x1)
+
+                    lea edi, [esi + ecx * 4] ;a pixel is a dword (ARGB, little-endian)
+                    movzx eax, BYTE PTR [edi] ;B
+                    add sumB, eax
+                    movzx eax, BYTE PTR [edi+1] ;G
+                    add sumG, eax
+                    movzx eax, BYTE PTR [edi+2] ;R
+                    add sumR, eax
+                    
+                    inc ecx
+                    jmp innerColumn
+
+                irowDone:
+                    inc ebx
+                    jmp innerRow
+
+            blockDone:
+                mov edi, idx
+                xor edx, edx
+                mov eax, sumR
+                div cnt
+                mov gridR[edi], al ;store sumR/cnt // a color is a byte size(0~255)
+                xor edx, edx
+                mov eax, sumG
+                div cnt
+                mov gridG[edi], al ;store sumG/cnt
+                xor edx, edx
+                mov eax, sumB
+                div cnt
+                mov gridB[edi], al ;store sumB/cnt
+            
+
+                inc idx
+                inc cellX
+                jmp columnLoop
+    
+        rowDone:
+            inc cellY
+            jmp rowLoop
+
+wholeDone:
     ret
 SampleGrid ENDP
