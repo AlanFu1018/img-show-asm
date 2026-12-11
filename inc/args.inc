@@ -90,21 +90,19 @@ ParseArgs ENDP
 ; 會改：EAX（EBX、ESI 由 USES 保留）
 ;------------------------------------------------------------
 WtoI PROC USES ebx esi
-    ; TODO（冠綸）：EAX = EAX × 10 + 這一位
-    ;   1. xor eax, eax 清成 0
-    ;   2. 迴圈 L1：movzx ebx, WORD PTR [esi]（讀一個 UTF-16 字元，擴展成 DWORD）
-    ;   3. sub ebx, '0' 把字元變成數字
-    ;   4. cmp ebx, 9 / ja done
-    ;      用「無號」比較 ja：比 '0' 小的字元減完會變成很大的無號數，
-    ;      所以一個 ja 就能同時擋掉 < '0' 和 > '9'（包含結尾的 0）
-    ;   5. imul eax, eax, 10 / add eax, ebx
-    ;   6. add esi, 2（UTF-16 下一個字元在 +2）/ jmp L1
-    ;   7. done: ret
-    ;   驗收：L"80" → 80；L"120" → 120；L"0" → 0；L"abc" → 0；L"-5" → 0
-    ; ---- STUB 開始（填好後刪掉）----
-    xor  eax, eax                           ; 暫時回傳 0（代表沒指定寬度）
-    ; ---- STUB 結束 ----
-    ret
+    xor eax, eax ;clear eax, eax = 0 = invalid number str
+    L1:
+        movzx ebx, WORD PTR [esi]
+        sub ebx, '0'
+        cmp ebx, 9
+        ja done ;if ebx < '0' it will be a massive unsigned int 
+        imul eax,eax, 10
+        add eax, ebx ;store integer in eax
+        add esi, 2
+        jmp L1
+
+    done:
+        ret
 WtoI ENDP
 
 ;------------------------------------------------------------
