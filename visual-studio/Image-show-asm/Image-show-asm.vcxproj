@@ -1,11 +1,11 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <!--
   imgshow 的 VS 2022 專案（MASM + Irvine32，x86）
   三個組態，從上方工具列的下拉選單切換，不用改「從建置排除」：
     Debug       組譯 src\imgshow.asm      → build\Debug\imgshow.exe
     TestOutput  組譯 src\test_output.asm  → build\TestOutput\test_output.exe
     TestImage   組譯 src\test_image.asm   → build\TestImage\test_image.exe
-    EnvTest     組譯 根目錄的 .asm         → build\EnvTest\envtest.exe（環境測試）
+    EnvTest     組譯 根目錄的 envtest.asm  → build\EnvTest\envtest.exe（環境測試）
   路徑都用相對於 repo 根目錄的 $(RepoRoot)，clone 到哪裡都能用。
 -->
 <Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
@@ -102,10 +102,8 @@
     <MASM Include="..\..\src\test_image.asm">
       <ExcludedFromBuild Condition="'$(Configuration)'!='TestImage'">true</ExcludedFromBuild>
     </MASM>
-    <MASM Include="..\..\.asm">
+    <MASM Include="..\..\envtest.asm">
       <ExcludedFromBuild Condition="'$(Configuration)'!='EnvTest'">true</ExcludedFromBuild>
-      <!-- 檔名只有副檔名，指定 .obj 名稱避免變成 ".obj" -->
-      <ObjectFileName>$(IntDir)envtest.obj</ObjectFileName>
     </MASM>
   </ItemGroup>
   <ItemGroup>

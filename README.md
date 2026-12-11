@@ -101,7 +101,7 @@ img-show-asm/
    | `Debug` | `src/imgshow.asm` | `imgshow.exe`（正式程式） |
    | `TestOutput` | `src/test_output.asm` | `test_output.exe`（隊友的測試） |
    | `TestImage` | `src/test_image.asm` | `test_image.exe`（冠綸的測試） |
-   | `EnvTest` | 根目錄的 `.asm` | `envtest.exe`（環境測試：Irvine32、shell32、GDI+、VT 全彩都呼叫一次） |
+   | `EnvTest` | 根目錄的 `envtest.asm` | `envtest.exe`（環境測試：Irvine32、shell32、GDI+、VT 全彩都呼叫一次） |
 
    切換組態就會自動換組譯的檔案，**不用再手動「從建置排除」**，`.vcxproj` 也不會因為切換而變動。
 
