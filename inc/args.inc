@@ -26,12 +26,56 @@
 ;------------------------------------------------------------
 ParseArgs PROC USES ebx esi
     ; ---- 樣板 (boilerplate)：已完成 ----
-    INVOKE GetCommandLineW                  ; EAX = UTF-16 命令列
-    INVOKE CommandLineToArgvW, eax, ADDR argc
-    mov  argv, eax                          ; EAX = argv 陣列指標（失敗是 0）
-    test eax, eax
+    INVOKE GetCommandLineW ;eax = UTF-16 cmd string addr
+    INVOKE CommandLineToArgvW, eax, ADDR argc ;slice eax addr pointing string store the arrray addr into eax, size in argc
+    mov  argv, eax                          
+    test eax, eax ;make sure slicing works; if not eax = 0
     jz   bad
 
+    mov ebx, 1
+    nextArg: 
+        cmp ebx, argc ;while(condition) condition check
+        jae check
+
+        mov esi, argv
+        mov esi, [esi + ebx * TYPE DWORD]
+
+        cmp WORD PTR [esi], '-' ;string is in UTF-16(each word 2bytes)
+        je isWidth
+        
+        isPath:
+            mov eax, pathW
+            test eax, pathW
+            jnz bad ;ensure path info only appear once
+            mov pathW, esi
+            jmp next
+
+        isWidth:
+            cmp WORD PTR [esi+2], 'w'
+            jne bad ;ensure is -w, valid arg
+
+            inc ebx
+            cmp ebx, argc
+            jae bad ;ensure -w is not the last arg
+            mov esi, argv
+            mov esi, [esi + ebx * TYPE DWORD] ;set esi for width number
+             
+            call WtoI ;covert UTF-16 string into integer
+            test eax, eax
+            jz bad ;ensure is a number
+            mov reqWidth, eax ;save width
+            jmp next
+
+        next: 
+            inc ebx
+            jmp nextArg
+
+    check:
+        mov eax, pathW
+        test eax, pathW
+        jz bad ;no path, no img to show
+        clc ;cf = 0 = success
+        ret
     ; TODO（冠綸）：用迴圈走過 argv[1] ~ argv[argc-1]
     ;   1. mov ebx, 1 當計數器 i（從 1 開始，跳過程式名稱）
     ;   2. 迴圈開頭 nextArg：cmp ebx, argc / jae check（全部看完）
@@ -56,17 +100,17 @@ ParseArgs PROC USES ebx esi
     ;         imgshow / imgshow -w / imgshow a.png -x / imgshow a b → CF=1
     ; ---- STUB 開始（填好後刪掉）----
     ; 暫時只拿 argv[1] 當路徑，不處理 -w
-    cmp  argc, 2
-    jb   bad                                ; 沒有 argv[1]
-    mov  esi, argv
-    mov  eax, [esi+4]                       ; argv[1]
-    mov  pathW, eax
-    clc
-    ret
+    ; cmp  argc, 2
+    ; jb   bad                                ; 沒有 argv[1]
+    ; mov  esi, argv
+    ; mov  eax, [esi+4]                       ; argv[1]
+    ; mov  pathW, eax
+    ; clc
+    ; ret
     ; ---- STUB 結束 ----
 
 bad:
-    stc                                     ; CF=1 代表失敗
+    stc ; cf = 1 = fail
     ret
 ParseArgs ENDP
 

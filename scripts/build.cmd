@@ -56,7 +56,9 @@ if not defined MSBUILD (
 
 REM ---- build ----
 echo [build] %CFG% ^(%EXE%.exe^)
-"%MSBUILD%" "%PROJ%" -nologo -v:minimal -p:Configuration=%CFG% -p:Platform=Win32
+REM Always Rebuild: MSBuild only tracks the .asm file, not the .inc files it
+REM INCLUDEs, so an incremental build would keep running stale code.
+"%MSBUILD%" "%PROJ%" -nologo -v:minimal -t:Rebuild -p:Configuration=%CFG% -p:Platform=Win32
 if errorlevel 1 (
     echo [build] FAILED
     exit /b 1
