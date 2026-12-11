@@ -101,6 +101,7 @@ img-show-asm/
    | `Debug` | `src/imgshow.asm` | `imgshow.exe`（正式程式） |
    | `TestOutput` | `src/test_output.asm` | `test_output.exe`（隊友的測試） |
    | `TestImage` | `src/test_image.asm` | `test_image.exe`（冠綸的測試） |
+   | `EnvTest` | 根目錄的 `.asm` | `envtest.exe`（環境測試：Irvine32、shell32、GDI+、VT 全彩都呼叫一次） |
 
    切換組態就會自動換組譯的檔案，**不用再手動「從建置排除」**，`.vcxproj` 也不會因為切換而變動。
 
@@ -110,6 +111,18 @@ img-show-asm/
 4. `Ctrl+F5` 執行（不偵錯），`F5` 偵錯。
 
 產生的 `.exe` 在 `visual-studio/Image-show-asm/build/<組態>/`。
+
+### 不開 VS 建置：`scripts/build.cmd`（選用）
+
+想用 VS Code 或其他編輯器寫程式的話，可以用這支腳本建置。它會自動找到 MSBuild，跟用 VS 建置的結果一樣：
+
+```
+scripts\build.cmd EnvTest run                    建置並執行環境測試
+scripts\build.cmd Debug                          只建置 imgshow
+scripts\build.cmd Debug run tests\cat.png -w 80  建置並執行，後面是命令引數
+```
+
+組態有 `Debug`、`TestOutput`、`TestImage`、`EnvTest`。程式的工作目錄是 repo 根目錄，跑完會印出結束碼。不用的話可以忽略這支腳本。
 
 ### 用命令列組譯（選用）
 

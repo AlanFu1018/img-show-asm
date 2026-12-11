@@ -5,6 +5,7 @@
     Debug       組譯 src\imgshow.asm      → build\Debug\imgshow.exe
     TestOutput  組譯 src\test_output.asm  → build\TestOutput\test_output.exe
     TestImage   組譯 src\test_image.asm   → build\TestImage\test_image.exe
+    EnvTest     組譯 根目錄的 .asm         → build\EnvTest\envtest.exe（環境測試）
   路徑都用相對於 repo 根目錄的 $(RepoRoot)，clone 到哪裡都能用。
 -->
 <Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
@@ -21,6 +22,10 @@
       <Configuration>TestImage</Configuration>
       <Platform>Win32</Platform>
     </ProjectConfiguration>
+    <ProjectConfiguration Include="EnvTest|Win32">
+      <Configuration>EnvTest</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <VCProjectVersion>17.0</VCProjectVersion>
@@ -35,7 +40,8 @@
   <PropertyGroup Label="Configuration">
     <ConfigurationType>Application</ConfigurationType>
     <UseDebugLibraries>true</UseDebugLibraries>
-    <PlatformToolset>v143</PlatformToolset>
+    <!-- 用目前這版 VS 自己的工具集 (toolset)：VS 2022 = v143，VS 2026 = v145 -->
+    <PlatformToolset>$(DefaultPlatformToolset)</PlatformToolset>
     <CharacterSet>MultiByte</CharacterSet>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
@@ -66,6 +72,9 @@
   <PropertyGroup Condition="'$(Configuration)'=='TestImage'">
     <TargetName>test_image</TargetName>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)'=='EnvTest'">
+    <TargetName>envtest</TargetName>
+  </PropertyGroup>
   <ItemDefinitionGroup>
     <MASM>
       <!-- INCLUDE data.inc、INCLUDE Irvine32.inc 會到這兩個資料夾找 -->
@@ -92,6 +101,11 @@
     </MASM>
     <MASM Include="..\..\src\test_image.asm">
       <ExcludedFromBuild Condition="'$(Configuration)'!='TestImage'">true</ExcludedFromBuild>
+    </MASM>
+    <MASM Include="..\..\.asm">
+      <ExcludedFromBuild Condition="'$(Configuration)'!='EnvTest'">true</ExcludedFromBuild>
+      <!-- 檔名只有副檔名，指定 .obj 名稱避免變成 ".obj" -->
+      <ObjectFileName>$(IntDir)envtest.obj</ObjectFileName>
     </MASM>
   </ItemGroup>
   <ItemGroup>

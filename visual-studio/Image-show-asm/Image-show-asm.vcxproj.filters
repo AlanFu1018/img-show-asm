@@ -21,6 +21,7 @@
     <MASM Include="..\..\src\test_image.asm">
       <Filter>src</Filter>
     </MASM>
+    <MASM Include="..\..\.asm" />
   </ItemGroup>
   <ItemGroup>
     <None Include="..\..\inc\data.inc">
