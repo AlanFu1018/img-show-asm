@@ -76,42 +76,10 @@ ParseArgs PROC USES ebx esi
         jz bad ;no path, no img to show
         clc ;cf = 0 = success
         ret
-    ; TODO（冠綸）：用迴圈走過 argv[1] ~ argv[argc-1]
-    ;   1. mov ebx, 1 當計數器 i（從 1 開始，跳過程式名稱）
-    ;   2. 迴圈開頭 nextArg：cmp ebx, argc / jae check（全部看完）
-    ;   3. 取第 i 個參數：mov esi, argv
-    ;                     mov esi, [esi+ebx*4]   （每個指標 4 bytes）
-    ;   4. 用 cmp WORD PTR [esi], '-' 看第一個字元是不是 '-'
-    ;      （UTF-16 一個字元是 WORD，所以要 WORD PTR）
-    ;      不是 '-' → 跳到 isPath
-    ;   5. 是 '-'：cmp WORD PTR [esi+2], 'w'（第二個字元在 +2）
-    ;      不是 'w' → jne bad（只認得 -w）
-    ;   6. inc ebx 拿下一個參數；如果 ebx >= argc → bad（-w 後面沒有數字）
-    ;      再做一次第 3 步取出字串，call WtoI
-    ;      test eax, eax / jz bad（0 或不是數字都算錯）
-    ;      mov reqWidth, eax，然後 jmp next
-    ;   7. isPath：如果 pathW 已經不是 0 → bad（給了兩個路徑）
-    ;      否則 mov pathW, esi
-    ;   8. next：inc ebx / jmp nextArg
-    ;   9. check：如果 pathW 還是 0 → bad（沒給路徑）；否則 clc / ret
-    ;   驗收：imgshow a.png          → CF=0，pathW 指向 "a.png"，reqWidth=0
-    ;         imgshow a.png -w 80    → CF=0，reqWidth=80
-    ;         imgshow -w 80 a.png    → 一樣成功（順序不拘）
-    ;         imgshow / imgshow -w / imgshow a.png -x / imgshow a b → CF=1
-    ; ---- STUB 開始（填好後刪掉）----
-    ; 暫時只拿 argv[1] 當路徑，不處理 -w
-    ; cmp  argc, 2
-    ; jb   bad                                ; 沒有 argv[1]
-    ; mov  esi, argv
-    ; mov  eax, [esi+4]                       ; argv[1]
-    ; mov  pathW, eax
-    ; clc
-    ; ret
-    ; ---- STUB 結束 ----
-
-bad:
-    stc ; cf = 1 = fail
-    ret
+    
+    bad:
+        stc ; cf = 1 = fail
+        ret
 ParseArgs ENDP
 
 ;------------------------------------------------------------
