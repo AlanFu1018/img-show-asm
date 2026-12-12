@@ -34,11 +34,11 @@ gridG     BYTE TW*TH DUP(?)
 gridB     BYTE TW*TH DUP(?)
 
 ; ----- AppendByte 測試用 -----
-testVals  BYTE 0, 7, 45, 205, 255   ; 要測的數字
-NTEST     = ($ - testVals)          ; 個數 = 5
+testVals BYTE 0, 7, 45, 205, 255, 100, 109, 110, 200, 210   ; 要測的數字
+NTEST     = ($ - testVals)          ; 測試數量
 numBuf    BYTE 64 DUP(?)            ; 輸出緩衝
 msgTitle1 BYTE "== RenderTrueAscii ==", 0Dh, 0Ah, 0
-msgTitle2 BYTE "== AppendByte: expect 0 7 45 205 255 ==", 0Dh, 0Ah, 0
+msgTitle2 BYTE "== AppendByte: expect 0, 7, 45, 205, 255, 100, 109, 110, 200, 210 ==", 0Dh, 0Ah, 0
 
 ; test Luma (output.inc)
 msgLumaPass BYTE "Luma test: PASS", 0Dh, 0Ah, 0
@@ -82,6 +82,7 @@ doneF:
     ret
 FillFake ENDP
 
+
 CheckLuma PROC USES eax edx esi, \
     redVal:DWORD, greenVal:DWORD, blueVal:DWORD, expected:DWORD
 
@@ -105,7 +106,6 @@ lumaWhiteFail:
 
 lumaWhiteReport:
     call WriteString
-    call Crlf
 
     ret
 CheckLuma ENDP
@@ -141,6 +141,7 @@ testDone:
     
 
     ; test3 Luma (output.inc)
+    call Crlf
     INVOKE CheckLuma, 255, 255, 255, 255
     INVOKE CheckLuma, 255,   0,   0,  63
     INVOKE CheckLuma,   0,   0,   0,   0

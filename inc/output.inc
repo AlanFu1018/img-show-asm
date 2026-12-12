@@ -93,26 +93,37 @@ AppendStr ENDP
 ; 會改：EDI（EAX、EBX 由 USES 保留）
 ;------------------------------------------------------------
 AppendByte PROC USES eax ebx
-    ; TODO（隊友）：用 8 位元 div 一位一位拆
     ;   提示：div bl 是「AX ÷ BL」→ 商在 AL、餘數在 AH
-    ;   1. movzx eax, al（清掉高位，讓 AX = 這個數）
-    ;   2. cmp eax, 100 / jb twoDigit（小於 100 沒有百位）
-    ;   3. 有百位：mov bl, 100 / div bl
-    ;      add al, '0' / PUTC al          → 印百位
-    ;      movzx eax, ah                  → EAX = 剩下的餘數
-    ;      jmp tens  ← 重要：有百位時十位一定要印，不然 205 會變 "25"
-    ;   4. twoDigit：cmp eax, 10 / jb ones（小於 10 只有個位）
-    ;   5. tens：mov bl, 10 / div bl
-    ;      add al, '0' / PUTC al          → 印十位
-    ;      movzx eax, ah                  → EAX = 個位
-    ;   6. ones：add al, '0' / PUTC al    → 印個位
-    ;   驗收（用 test_output.asm）：0 → "0"，7 → "7"，45 → "45"，
-    ;         205 → "205"，255 → "255"
-    ; ---- STUB 開始（填好後刪掉）----
-    PUTC '1'                                ; 暫時一律寫出 "128"
-    PUTC '2'
-    PUTC '8'
-    ; ---- STUB 結束 ----
+    movzx eax, al
+    cmp eax, 100
+    jb twoDigit
+
+    mov bl, 100
+    div bl
+    add al, '0'
+    PUTC al
+    movzx eax, ah
+
+    ; x0x
+    cmp eax, 10
+    jae twoDigit
+    PUTC '0'    
+
+twoDigit:
+    cmp eax, 10
+    jb oneDigit
+
+    mov bl, 10
+    div bl
+    add al, '0'
+    PUTC al
+    movzx eax, ah
+
+oneDigit:
+    add al, '0'
+    PUTC al
+    movzx eax, ah
+    
     ret
 AppendByte ENDP
 
