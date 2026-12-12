@@ -1,6 +1,6 @@
 ;============================================================
 ; output.inc  —  亮度、數字轉字串、全彩輸出、終端機設定 (output)
-; 負責人：隊友
+; 負責人：chenghao55
 ;
 ; 這個檔案做什麼：
 ;   SetupConsole     開啟 VT 模式（讓終端機看得懂 ESC 色碼）
@@ -25,8 +25,8 @@ escFg     BYTE 1Bh, "[38;2;", 0             ; 前景色 (foreground) 開頭：ES
 escReset  BYTE 1Bh, "[0m", 0Dh, 0Ah, 0      ; 還原顏色 + 換行 (CR LF)
 hOut      DWORD 0                           ; 標準輸出 handle
 oldMode   DWORD 0                           ; 原本的 console mode，結束時還原
-msgUsage  BYTE "usage: imgshow <image> [-w width]", 0Dh, 0Ah, 0
-msgLoad   BYTE "imgshow: cannot open image (file missing or unsupported format)", 0Dh, 0Ah, 0
+msgUsage  BYTE "usage: imgshow <image> [-w width]", 0Dh, 0Ah, 0 ; 告訴使用者正確用法
+msgLoad   BYTE "imgshow: cannot open image (file missing or unsupported format)", 0Dh, 0Ah, 0 ; 告訴使用者圖片無法開啟
 .data?
 lineBuf   BYTE 10000 DUP(?)                 ; 一列的輸出緩衝；每格最多 20 bytes × 200 格
 .code
@@ -43,20 +43,27 @@ ENDM
 
 ;------------------------------------------------------------
 ; Luma 亮度 (luminance)
+; L = (R + 2G + B) / 4 
+; 因為人眼對綠色的亮度變化，比對紅色、藍色更敏感，所以算亮度時，綠色占比較高
+;
 ; 輸入：ESI = 格子索引 (cell index)
 ; 輸出：EAX = 亮度 0~255
 ; 會改：EAX（EDX 由 USES 保留）
 ;------------------------------------------------------------
 Luma PROC USES edx
-    ; TODO（隊友）：L = (R + 2G + B) / 4
-    ;   1. movzx 把 gridR[esi] 讀進 EAX（BYTE 要擴展成 DWORD）
-    ;   2. 把 gridG[esi] 讀進 EDX，用 shl 乘 2，加到 EAX
-    ;   3. 把 gridB[esi] 讀進 EDX，加到 EAX
-    ;   4. 用 shr 除以 4
-    ;   驗收：R=G=B=255 → 255；R=255,G=0,B=0 → 63
-    ; ---- STUB 開始（填好後刪掉）----
-    mov  eax, 128
-    ; ---- STUB 結束 ----
+    ; 2G
+    movzx eax, gridG[esi];
+    shl eax, 1;
+
+    ;R B
+    movzx edx, gridR[esi];
+    add eax, edx;
+    movzx edx, gridB[esi];
+    add eax, edx;
+
+    ; divide by 4
+    shr eax, 2
+
     ret
 Luma ENDP
 

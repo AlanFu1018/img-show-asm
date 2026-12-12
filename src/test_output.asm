@@ -1,11 +1,11 @@
 ;============================================================
 ; test_output.asm  —  只測輸出模組 (output test)，不需要圖片
-; 負責人：隊友
+; 負責人：chenghao55
 ;
 ; 這個檔案做什麼：
 ;   自己宣告 gw、gh、gridR/G/B，填漸層假資料 (fake gradient data)，
 ;   再 INCLUDE output.inc 測 RenderTrueAscii 和 AppendByte。
-;   不用等冠綸的載入和取樣寫好就能測。
+;   不用等Alan的載入和取樣寫好就能測。
 ;
 ; 假資料（40 欄 × 10 列）：
 ;   R = x × 6          （左 0 → 右 234：越右越紅）
@@ -16,7 +16,7 @@
 ;   1. 左藍右紅、越下面越綠的彩色字元方塊（STUB 狀態下是 40×10 個 '#'）
 ;   2. 一行 "0 7 45 205 255"（STUB 狀態下是 "128 128 128 128 128"）
 ;
-; 跟誰有關：模擬冠綸 data.inc 裡的介面變數 gw、gh、gridR/G/B
+; 跟誰有關：模擬Alan data.inc 裡的介面變數 gw、gh、gridR/G/B
 ; 怎麼切換成組譯這個檔案：見 README.md
 ;============================================================
 
@@ -39,6 +39,10 @@ NTEST     = ($ - testVals)          ; 個數 = 5
 numBuf    BYTE 64 DUP(?)            ; 輸出緩衝
 msgTitle1 BYTE "== RenderTrueAscii ==", 0Dh, 0Ah, 0
 msgTitle2 BYTE "== AppendByte: expect 0 7 45 205 255 ==", 0Dh, 0Ah, 0
+
+; test Luma (output.inc)
+msgLumaPass BYTE "Luma test: PASS", 0Dh, 0Ah, 0
+msgLumaFail BYTE "Luma test: FAIL", 0Dh, 0Ah, 0
 
 .code
 INCLUDE output.inc
@@ -78,6 +82,35 @@ doneF:
     ret
 FillFake ENDP
 
+CheckLuma PROC USES eax edx esi, \
+    redVal:DWORD, greenVal:DWORD, blueVal:DWORD, expected:DWORD
+
+    mov eax, redVal
+    mov gridR[0], al
+    mov eax, greenVal
+    mov gridG[0], al
+    mov eax, blueVal
+    mov gridB[0], al
+    xor esi, esi
+    call Luma
+
+    cmp eax, expected
+    jne lumaWhiteFail
+
+    mov edx, OFFSET msgLumaPass
+    jmp lumaWhiteReport
+
+lumaWhiteFail:
+    mov edx, OFFSET msgLumaFail
+
+lumaWhiteReport:
+    call WriteString
+    call Crlf
+
+    ret
+CheckLuma ENDP
+
+
 main PROC
     ; ---- 測試 1：彩色方塊 ----
     call FillFake
@@ -105,6 +138,15 @@ testDone:
     mov  edx, OFFSET numBuf
     call WriteString
     call Crlf
+    
+
+    ; test3 Luma (output.inc)
+    INVOKE CheckLuma, 255, 255, 255, 255
+    INVOKE CheckLuma, 255,   0,   0,  63
+    INVOKE CheckLuma,   0,   0,   0,   0
+    INVOKE CheckLuma, 0, 255, 0, 127
+
+
     INVOKE ExitProcess, 0
 main ENDP
 END main
