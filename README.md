@@ -139,13 +139,13 @@ echo %ERRORLEVEL%
 
 ## 怎麼測
 
-| 測試 | 預期（STUB 狀態） | 預期（TODO 全部填完） |
-|---|---|---|
-| `imgshow`（沒參數） | 印 usage，結束碼 1 | 同左 |
-| `imgshow nofile.png` | 印 cannot open image，結束碼 2 | 同左 |
+| 測試 | 預期（STUB 狀態） | 預期| record|
+|---|---|---| -- |
+| `imgshow`（沒參數） | 印 usage，結束碼 1 | 同左 | pass
+| `imgshow nofile.png` | 印 cannot open image，結束碼 2 | 同左 | pass
 | `imgshow tests\x.png` | 40×20 個 `#` | 彩色字元畫，寬度 = 視窗寬 − 1 |
 | `imgshow tests\x.png -w 60` | 40×20 個 `#`（還不認得 `-w`） | 寬 60 的彩色字元畫 |
-| `test_output` | 40×10 個 `#`，和 `128 128 128 128 128` | 左藍右紅、越下越綠的方塊，和 `0 7 45 205 255` |
+| `test_output` | 40×10 個 `#`，和 `128 128 128 128 128` | 左藍右紅、越下越綠的方塊，和 `0 7 45 205 255` | pass
 | `test_image tests\x.png` | 寬高、左上像素、`gw = 40`、`gh = 20`、前 5 格 | gw、gh 符合比例，前 5 格是區塊平均 |
 
 彩色輸出需要支援 VT 的終端機（Windows 10 1607 之後的主控台、Windows Terminal）。

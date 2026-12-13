@@ -1,6 +1,6 @@
 ;============================================================
 ; imgshow.asm  —  主程式 (main program)、INCLUDE 串接
-; 負責人：隊友
+; 負責人：chenghao55
 ;
 ; 這個檔案做什麼：
 ;   把所有 .inc 用 INCLUDE 貼在一起（只有這個 .asm 會被組譯），
@@ -13,7 +13,7 @@
 ; 跟誰有關：
 ;   - 冠綸：data.inc、args.inc（ParseArgs）、image.inc（LoadImage、CalcGrid、
 ;           SampleGrid、UnloadImage）
-;   - 隊友：output.inc（SetupConsole、RenderTrueAscii、RestoreConsole、
+;   - chenghao55：output.inc（SetupConsole、RenderTrueAscii、RestoreConsole、
 ;           msgUsage、msgLoad）
 ;============================================================
 
@@ -26,7 +26,7 @@ INCLUDE data.inc                    ; 常數、結構、PROTO、共用變數（.
 .code
 INCLUDE args.inc                    ; 冠綸：ParseArgs、WtoI、GetConsoleWidth
 INCLUDE image.inc                   ; 冠綸：LoadImage、UnloadImage、CalcGrid、SampleGrid
-INCLUDE output.inc                  ; 隊友：輸出（開頭自己切 .data，結尾切回 .code）
+INCLUDE output.inc                  ; chenghao55：輸出（開頭自己切 .data，結尾切回 .code）
 
 ;------------------------------------------------------------
 ; main 主程式
@@ -46,11 +46,11 @@ main PROC
     call RenderTrueAscii            ; 印出字元畫
     call RestoreConsole             ; 還原終端機
     INVOKE ExitProcess, 0
-showUsage:
+showUsage: ; 告訴使用者正確用法
     mov  edx, OFFSET msgUsage
     call WriteString
     INVOKE ExitProcess, 1
-loadFail:
+loadFail: ; 告訴使用者圖片無法開啟
     mov  edx, OFFSET msgLoad
     call WriteString
     INVOKE ExitProcess, 2
