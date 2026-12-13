@@ -1,31 +1,5 @@
-;============================================================
-; args.inc  —  讀命令列參數 (command-line arguments)、視窗寬度
-; 負責人：冠綸
-;
-; 這個檔案做什麼：
-;   ParseArgs       把命令列切開，找出圖片路徑和 -w 寬度
-;   WtoI            UTF-16 數字字串 → 整數 (wide string to integer)
-;   GetConsoleWidth 取得終端機視窗寬度 (console width)
-;
-; 跟誰有關：
-;   - 寫 data.inc 的 argc、argv、pathW、reqWidth、csbi
-;   - image.inc 的 LoadImage 讀 pathW；CalcGrid 讀 reqWidth、呼叫 GetConsoleWidth
-;
-; 用法：imgshow <圖片路徑> [-w 寬度]
-;   argv[0] = 程式名稱，從 argv[1] 開始才是使用者給的參數。
-;   每個 argv[i] 都是 UTF-16 字串：一個字元 2 bytes（WORD）。
-;============================================================
-
-;------------------------------------------------------------
-; ParseArgs 解析參數 (parse arguments)
-; 輸入：無（從 GetCommandLineW 取得命令列）
-; 輸出：成功 CF=0，pathW = 圖片路徑，reqWidth = -w 的值（沒給就是 0）
-;       失敗 CF=1（沒給路徑、給兩個路徑、不認得的選項、-w 後面不是正整數）
-; 會改：EAX、ECX、EDX（API 呼叫會改），argc、argv、pathW、reqWidth
-;       （EBX、ESI 由 USES 保留）
-;------------------------------------------------------------
+;Reads path and -w width
 ParseArgs PROC USES ebx esi
-    ; ---- 樣板 (boilerplate)：已完成 ----
     INVOKE GetCommandLineW ;eax = UTF-16 cmd string addr
     INVOKE CommandLineToArgvW, eax, ADDR argc ;slice eax addr pointing string store the arrray addr into eax, size in argc
     mov  argv, eax                          
@@ -82,13 +56,7 @@ ParseArgs PROC USES ebx esi
         ret
 ParseArgs ENDP
 
-;------------------------------------------------------------
-; WtoI 字串轉整數 (wide string to integer)
-; 輸入：ESI = UTF-16 數字字串的位址，例如 L"120"
-; 輸出：EAX = 數值；遇到第一個不是 '0'~'9' 的字元就停
-;       （空字串、"abc"、"-5" 都回傳 0）
-; 會改：EAX（EBX、ESI 由 USES 保留）
-;------------------------------------------------------------
+;UTF-16 digits to integer
 WtoI PROC USES ebx esi
     xor eax, eax ;clear eax, eax = 0 = invalid number str
     L1:
@@ -105,21 +73,15 @@ WtoI PROC USES ebx esi
         ret
 WtoI ENDP
 
-;------------------------------------------------------------
-; GetConsoleWidth 視窗寬度 (console width)
-; 輸入：無
-; 輸出：EAX = 視窗寬 - 1（留一欄，避免印滿一整列時終端機自動換行）
-;       取不到（例如輸出被導向檔案）就回傳 79
-; 會改：EAX、ECX、EDX，csbi
-;------------------------------------------------------------
+;Get console wdth
 GetConsoleWidth PROC
     INVOKE GetStdHandle, STD_OUTPUT_HANDLE
     INVOKE GetConsoleScreenBufferInfo, eax, ADDR csbi
-    test eax, eax                           ; 0 = 失敗
+    test eax, eax                           ; 0 = fail
     jz   fallback
-    movsx eax, csbi.srWindow.Right          ; 視窗右邊界（WORD → DWORD）
-    movsx edx, csbi.srWindow.Left           ; 視窗左邊界
-    sub  eax, edx                           ; Right - Left = 寬 - 1
+    movsx eax, csbi.srWindow.Right          ; cmd width rigth（WORD → DWORD）
+    movsx edx, csbi.srWindow.Left           ; left
+    sub  eax, edx                           ; Right - Left = width - 1
     ret
 fallback:
     mov  eax, 79
