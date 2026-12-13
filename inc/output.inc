@@ -158,7 +158,7 @@ RestoreConsole ENDP
 
 ;------------------------------------------------------------
 ; RenderTrueAscii 全彩字元輸出 (true-color ASCII render)
-; 輸入：gw、gh、gridR/G/B（冠綸的介面變數）
+; 輸入：gw、gh、gridR/G/B
 ; 輸出：在終端機印出 gh 列、每列 gw 個上色字元
 ; 會改：EAX、ECX、EDX（EBX、ESI、EDI 由 USES 保留）
 ;
@@ -169,52 +169,63 @@ RestoreConsole ENDP
 ;------------------------------------------------------------
 RenderTrueAscii PROC USES ebx esi edi
     LOCAL col:DWORD
-    ; TODO（隊友）：把下面 STUB 改成上色版
     ;   暫存器分工：ESI = 格子索引（整張圖從 0 一路加上去，不用每列重算）
     ;              EBX = 第幾列，EDI = lineBuf 寫入位置，col = 第幾欄
-    ;   1. xor esi, esi / xor ebx, ebx
-    ;   2. rowL：cmp ebx, gh / jae done
-    ;      mov edi, OFFSET lineBuf / mov col, 0
-    ;   3. colL：mov eax, col / cmp eax, gw / jae endRow
-    ;   4. 寫 ESC[38;2; ：AppendStr 要用 ESI 放字串位址，
-    ;      但 ESI 正在當格子索引，所以先 push esi，
-    ;      mov esi, OFFSET escFg / call AppendStr，再 pop esi
-    ;   5. mov al, gridR[esi] / call AppendByte / PUTC ';'
-    ;      G、B 也一樣（B 後面不是 ';' 是 PUTC 'm'）
-    ;   6. 選字元：call Luma（EAX = 0~255）
-    ;      imul eax, eax, 10 / shr eax, 8   → EAX = L×10÷256 = 0~9
-    ;      mov al, ramp[eax] / PUTC al
-    ;   7. inc esi / inc col / jmp colL
-    ;   8. endRow：跟第 4 步一樣用 push/pop 包住，AppendStr 寫 escReset
-    ;      mov BYTE PTR [edi], 0（字串結尾）
-    ;      mov edx, OFFSET lineBuf / call WriteString
-    ;      inc ebx / jmp rowL
-    ;   驗收（用 test_output.asm）：看到左藍右紅、越下面越綠的彩色字元方塊；
-    ;         印完之後終端機的字是正常顏色（沒有被染色）
-    ; ---- STUB 開始（填好後刪掉）----
-    ; 暫時不上色，每格印 '#'，每列印完換行
-    xor  ebx, ebx                           ; EBX = 第幾列
-stubRow:
+    xor ebx, ebx
+    xor esi,esi
+RowLoop:
     cmp  ebx, gh
-    jae  stubDone
+    jae  Done
+
     mov  edi, OFFSET lineBuf
     mov  col, 0
-stubCol:
+
+ColLoop:
     mov  eax, col
     cmp  eax, gw
-    jae  stubEndRow
-    PUTC '#'
-    inc  col
-    jmp  stubCol
-stubEndRow:
-    PUTC 0Dh                                ; CR
-    PUTC 0Ah                                ; LF
-    mov  BYTE PTR [edi], 0
+    jae  EndRow
+
+    push esi
+    mov esi, OFFSET escFg
+    call AppendStr
+    pop esi
+
+    ; color
+    mov al, gridR[esi]
+    call AppendByte
+    PUTC ';'
+    mov al, gridG[esi]
+    call AppendByte
+    PUTC ';'
+    mov al, gridB[esi]
+    call AppendByte
+    PUTC 'm'
+    
+    ; pick ascill
+    call Luma
+    imul eax, 10
+    shr eax, 8
+    mov al, ramp[eax]
+    PUTC al
+
+    inc esi
+    inc col
+    jmp ColLoop
+
+EndRow:
+    push esi
+    mov esi, OFFSET escReset
+    call AppendStr
+    pop esi
+
+    mov BYTE PTR [edi], 0 ; end str
+
     mov  edx, OFFSET lineBuf
     call WriteString                        ; Irvine32：印出 EDX 指的字串
+    
     inc  ebx
-    jmp  stubRow
-stubDone:
-    ; ---- STUB 結束 ----
+    jmp  RowLoop
+
+Done:
     ret
 RenderTrueAscii ENDP
