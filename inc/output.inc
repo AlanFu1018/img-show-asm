@@ -122,7 +122,6 @@ twoDigit:
 oneDigit:
     add al, '0'
     PUTC al
-    movzx eax, ah
     
     ret
 AppendByte ENDP
